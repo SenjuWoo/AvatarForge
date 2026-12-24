@@ -1,5 +1,10 @@
 # Observed validation
 
+## 0.2.9 dependency check (2026-12-23)
+
+- The pinned XPS importer archive was downloaded from its current official address into an empty folder: size, SHA-256 and root folder equal `avatarforge/dependencies.json`, and all 27 files equal the blobs of the pinned commit. The address pinned in 0.2.8 now serves the same archive, which fails the 0.2.8 checksum.
+- CI installs every pinned importer on a fresh Windows runner and runs the native Blender preservation, add-on and format suites. No conversion or Unity check was repeated for this version; the conversion code did not change.
+
 ## 0.2.8 repair checks (2026-10-07 through 2026-10-09)
 
 - Native Windows image probes saved and reloaded identical PNG pixels at 259 characters; ordinary paths at 260, 267 and 300 failed. Extended prefixes could write those PNGs but did not make ordinary reloads or long Blender-file opening reliable. Texture export failures now block conversion with a shorter-path instruction; the native suite exercises a real unwritable PNG and the Windows boundary, and Unity preparation refuses blocked conversions before starting setup or changing physics approvals.

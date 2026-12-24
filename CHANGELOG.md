@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.9
 
+- Fix a fresh `INSTALL-TOOLS.bat` run stopping at the XPS importer. The add-on's upstream repository was renamed, which renames the folder inside GitHub's commit ZIP, so the download no longer matched the checksum pinned in 0.2.8. The pin now names the current repository, checksum and folder; the add-on version (2.3.1), the commit and all 27 files are the same. An add-on that is already installed is kept.
 - README rebuilt around a cover image, real proof images and a command table taken from the CLI parser. Added the `unity`, `connect`, `mcp`, `--options`, `--output` and `--blender` entries the old README left out.
 - Proof images come from real runs: a generated CC0 test mannequin (`docs/presentation/demo_model.py`) converted with the balanced preset and its exported FBX rendered in Blender (`docs/presentation/render_fbx.py`).
 - Corrected the Collada note: Blender 5.0 and later ship no Collada importer (the README said 5.2).
-- Documentation only: the application and installer are unchanged and no release was cut. The next release ZIP (a `git archive` of the tree) will include these docs and images.
+- The conversion code is unchanged from 0.2.8.
 
 ## 0.2.8
 
