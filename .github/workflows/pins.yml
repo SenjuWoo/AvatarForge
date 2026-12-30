@@ -32,17 +32,21 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="A pinned download no longer matches"
-          number=$(gh issue list --state open --limit 200 --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          number=$(gh issue list --author "app/github-actions" --state open --limit 200 --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
           if [ "$CODE" = 0 ]; then
             if [ -n "$number" ]; then gh issue close "$number" --comment "Every pin holds again: $RUN_URL"; fi
             exit 0
           fi
           {
-            echo "\`tools/check_pins.py\` found a pin in \`avatarforge/dependencies.json\` that a fresh installation cannot use. Run: $RUN_URL"
-            echo
-            echo '```json'
-            jq '[.pins[] | select(.ok | not)]' pins.json || echo "The check itself stopped; see the run."
-            echo '```'
+            if jq -e '.pins' pins.json > /dev/null 2>&1; then
+              echo "\`tools/check_pins.py\` found a pin in \`avatarforge/dependencies.json\` that a fresh installation cannot use. Run: $RUN_URL"
+              echo
+              echo '```json'
+              jq '[.pins[] | select(.ok | not)]' pins.json
+              echo '```'
+            else
+              echo "The pin check itself stopped before it could report. Run: $RUN_URL"
+            fi
           } > body.md
           if [ -n "$number" ]; then gh issue edit "$number" --body-file body.md; else gh issue create --title "$title" --body-file body.md; fi
           exit 1

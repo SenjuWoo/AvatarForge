@@ -30,9 +30,22 @@ class CommandLineChecks(unittest.TestCase):
         with patch.object(app, "has_terminal", return_value=True), patch.object(app, "serve") as serve:
             app.main([])
             serve.assert_called_once_with(0, None, True)
-        with patch.object(app, "serve") as serve:
+        with patch.object(app, "has_terminal", return_value=True), patch.object(app, "serve") as serve:
             app.main(["--no-browser", "--port", "5"])
             serve.assert_called_once_with(5, None, False)
+
+    def test_options_alone_without_a_terminal_do_not_start_the_interface(self):
+        process = run("--no-browser")
+        self.assertEqual(process.returncode, 2)
+        self.assertNotIn("http://", process.stdout)
+
+    def test_a_corrupt_zip_is_one_json_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            broken = Path(folder) / "corrupt.zip"
+            broken.write_bytes(b"not a zip")
+            process = run("scan", str(broken), "--json")
+        self.assertEqual(process.returncode, 1, process.stderr)
+        self.assertFalse(json.loads(process.stdout).get("ok", False))
 
     def test_every_launcher_names_its_command(self):
         names = app.build_parser().command_names

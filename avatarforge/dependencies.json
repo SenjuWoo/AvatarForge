@@ -165,7 +165,7 @@
       "install_mode": "verified-source-external",
       "download_url": "https://codeload.github.com/mayloglog/XNALaraMesh-blenderNEW/zip/062352a6667bca796c63af5ffd32c7d527ab5046",
       "sha256": "f867bac547b6459a47e2edc9c3fed1d07ef5f87b49278e3019bcb67e424aeed7",
-      "sha256_source": "author-verified official commit ZIP downloaded and hashed 2026-12-30; its 27 add-on files equal the 5.3.1 release asset apart from line endings",
+      "sha256_source": "author-verified official commit ZIP downloaded and hashed 2026-12-30; its 26 add-on files equal the 5.3.1 release asset apart from line endings",
       "size_bytes": 199004,
       "archive_subdirectory": "XNALaraMesh-blenderNEW-062352a6667bca796c63af5ffd32c7d527ab5046",
       "release_url": "https://github.com/mayloglog/XNALaraMesh-blenderNEW/releases/tag/5.3.1",

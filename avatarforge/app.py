@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+import zipfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -391,21 +392,20 @@ def main(argv=None):
     parser = build_parser()
     as_json = "--json" in argv
     try:
-        if not argv:
-            # The interface serves until it is stopped, so only a person at a terminal gets it unasked.
-            if not has_terminal():
-                if sys.stdout is not None:
-                    parser.print_help()
-                sys.exit(2)
-            argv = ["ui"]
-        run_command(parser, parser.parse_args(command_first(argv, parser.command_names)))
+        full = command_first(argv, parser.command_names) if argv else ["ui"]
+        # The interface serves until it is stopped, so only a person at a terminal gets it unasked.
+        if full[0] == "ui" and "ui" not in argv and not has_terminal():
+            if sys.stdout is not None:
+                parser.print_help()
+            sys.exit(2)
+        run_command(parser, parser.parse_args(full))
     except UsageError as error:
         if as_json:
             print(json.dumps(error_envelope(error, 2, parser, argv), indent=2))
         else:
             print(f"{error.usage}{parser.prog}: error: {error}", file=sys.stderr)
         sys.exit(2)
-    except (ValueError, OSError, RuntimeError) as error:
+    except (ValueError, OSError, RuntimeError, zipfile.BadZipFile) as error:
         if as_json:
             print(json.dumps(error_envelope(error, 1, parser, argv), indent=2))
         else:

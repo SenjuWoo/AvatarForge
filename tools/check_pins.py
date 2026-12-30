@@ -6,6 +6,7 @@ no size and change when their repository is renamed, so those are downloaded and
 Exit code: 0 when every pin holds, 1 when one does not, 2 for wrong arguments.
 """
 import argparse
+import http.client
 import hashlib
 import json
 from pathlib import Path
@@ -37,12 +38,18 @@ def request(url, method):
 def download(entry):
     """Digest and size of the served bytes; the content is never kept."""
     algorithm = "sha256" if entry.get("sha256") else "sha512"
-    digest, size = hashlib.new(algorithm), 0
-    with request(entry["download_url"], "GET") as response:
-        for block in iter(lambda: response.read(1024 * 1024), b""):
-            digest.update(block)
-            size += len(block)
-    return algorithm, digest.hexdigest(), size
+    for attempt in range(1, ATTEMPTS + 1):
+        digest, size = hashlib.new(algorithm), 0
+        try:
+            with request(entry["download_url"], "GET") as response:
+                for block in iter(lambda: response.read(1024 * 1024), b""):
+                    digest.update(block)
+                    size += len(block)
+            return algorithm, digest.hexdigest(), size
+        except (http.client.IncompleteRead, ConnectionError, TimeoutError):
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(2 * attempt)
 
 
 def check(name, entry, everything=False):
@@ -70,7 +77,7 @@ def check(name, entry, everything=False):
             result["ok"] = True
     except HTTPError as error:
         result["problem"] = f"HTTP {error.code}"
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         result["problem"] = "not reachable: " + type(error).__name__
     return result
 
