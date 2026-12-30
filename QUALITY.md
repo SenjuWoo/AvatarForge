@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 0.2.10
-Commit: 72be88c4dc34
+Commit: 2d3272e6d300
 Date: 2026-12-30
 Assessor: the agent that made the change; scores from what it ran on one Windows PC, no CI run on this commit yet
 Verdict: usable-with-gaps
@@ -15,7 +15,7 @@ Bar: a hand conversion by an experienced avatar author (Blender import, Cats-sty
 |---|---|---|
 | Works as asked (every requested feature, end to end) | 3 | cmd: the Blender suites convert generated blend, XPS, SMD/VTA, MDL and VRM models to FBX and reimport them, on 5.2.6 and 5.3.1; one CLI conversion completed. Gap: the Unity half was not run with the new SDK 3.10.7, and no avatar was uploaded |
 | Output quality (look, feel, sound, craft against the bar) | 3 | cmd: bones, weights and morph distances of the generated models survive the FBX reimport. No model was looked at for this version; the renders in VALIDATION.md are older. Gap: complex rigs and some materials come out as `needs_review` |
-| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: 68 standard-library tests and the installer recovery tests (PowerShell 5.1 and 7) pass; upgrading 0.2.9 tools keeps the old folders; the pin check reports the renamed repository that broke 0.2.8. Gap: the weekly workflow has not run on GitHub |
+| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: 70 standard-library tests and the installer recovery tests (PowerShell 5.1 and 7) pass; upgrading 0.2.9 tools keeps the old folders; the pin check reports the renamed repository that broke 0.2.8. Gap: the weekly workflow has not run on GitHub |
 | Code and data health (structure, no dead or copied leftovers) | 3 | cmd: the contract check passes and now compares package ranges and watched versions with the pins. The code was not reviewed as a whole, and CodeQL has not seen this commit |
 | Install, docs and packaging (a stranger can use it) | 3 | cmd: `tools/Install.ps1` installed every pin it handles except the VPM tool itself; the ZIP builds without maintainer records. Gap: `INSTALL-TOOLS.bat` from a downloaded ZIP was not run, and nothing is published for this version |
 | Evidence (what was really run or seen, not assumed) | 3 | file: VALIDATION.md names what ran and what did not for 0.2.10. SDK 3.10.7 was compared with 3.10.5 as files only |
