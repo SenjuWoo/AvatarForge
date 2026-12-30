@@ -4,21 +4,21 @@ How good the current version really is, scored from evidence. "Done" means the
 tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
-Version: 0.2.9
-Commit: ca2cd2f4f8c2
-Date: 2026-12-23
-Assessor: owner session; scores from CI on the release commit, the published package and the results recorded in VALIDATION.md
+Version: 0.2.10
+Commit: 72be88c4dc34
+Date: 2026-12-30
+Assessor: the agent that made the change; scores from what it ran on one Windows PC, no CI run on this commit yet
 Verdict: usable-with-gaps
 Bar: a hand conversion by an experienced avatar author (Blender import, Cats-style cleanup, Unity and VRChat SDK setup); not compared side by side
 
 | Dimension | Score | Evidence |
 |---|---|---|
-| Works as asked (every requested feature, end to end) | 4 | cmd: (0.2.9, CI on ca2cd2f) the native Blender suites convert generated PMX, XPS, SMD and VRM models to FBX and reimport them; run: (recorded for 0.2.8 and earlier) real character models through Blender and Unity. Gap: no avatar upload or in-game check |
-| Output quality (look, feel, sound, craft against the bar) | 3 | seen: (recorded, not repeated for 0.2.9) prepared prefabs rendered from the front and the side. Gap: complex rigs and some materials come out as `needs_review`; one preserved model is rated VeryPoor by the SDK |
-| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: 56 standard-library tests and the installer recovery tests pass in CI: altered or missing files, occupied folders, archive paths, blocked exports. Gap: 0.2.8 could not be installed from scratch once an upstream repository was renamed, and nothing noticed it before the pin was checked by hand |
-| Code and data health (structure, no dead or copied leftovers) | 3 | cmd: the contract check and CodeQL pass, 0 open alerts. The code itself was not reviewed for this version |
-| Install, docs and packaging (a stranger can use it) | 4 | run: (0.2.9) a fresh Windows runner installs Blender and every importer from the pins; the published ZIP equals the local build and differs from 0.2.8 only in docs, version and the pin. Gap: `INSTALL-TOOLS.bat` from the downloaded ZIP was not run |
-| Evidence (what was really run or seen, not assumed) | 3 | file: VALIDATION.md separates what ran for 0.2.9 (download check, CI) from older recorded results. The Unity part was last run for 0.2.8 |
+| Works as asked (every requested feature, end to end) | 3 | cmd: the Blender suites convert generated blend, XPS, SMD/VTA, MDL and VRM models to FBX and reimport them, on 5.2.6 and 5.3.1; one CLI conversion completed. Gap: the Unity half was not run with the new SDK 3.10.7, and no avatar was uploaded |
+| Output quality (look, feel, sound, craft against the bar) | 3 | cmd: bones, weights and morph distances of the generated models survive the FBX reimport. No model was looked at for this version; the renders in VALIDATION.md are older. Gap: complex rigs and some materials come out as `needs_review` |
+| Robustness (errors, edge cases, bad input, other mods/apps) | 4 | cmd: 68 standard-library tests and the installer recovery tests (PowerShell 5.1 and 7) pass; upgrading 0.2.9 tools keeps the old folders; the pin check reports the renamed repository that broke 0.2.8. Gap: the weekly workflow has not run on GitHub |
+| Code and data health (structure, no dead or copied leftovers) | 3 | cmd: the contract check passes and now compares package ranges and watched versions with the pins. The code was not reviewed as a whole, and CodeQL has not seen this commit |
+| Install, docs and packaging (a stranger can use it) | 3 | cmd: `tools/Install.ps1` installed every pin it handles except the VPM tool itself; the ZIP builds without maintainer records. Gap: `INSTALL-TOOLS.bat` from a downloaded ZIP was not run, and nothing is published for this version |
+| Evidence (what was really run or seen, not assumed) | 3 | file: VALIDATION.md names what ran and what did not for 0.2.10. SDK 3.10.7 was compared with 3.10.5 as files only |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -26,12 +26,14 @@ comparing the result, not from reading the code. The verdict can be no better
 than the lowest score allows.
 
 ## Weakest points
-- A pinned upstream archive can change under the same commit when its repository is renamed. Only a fresh install shows it, and CI runs one only when something is pushed.
+- SDK 3.10.7 is adopted without a Unity import. A break there shows up only when a user prepares a project.
 - Complex rigs and custom materials need manual review after conversion.
+- SourceIO moved by a major version. The generated MDL has no textures, and Source 2 models were not tried.
 
 ## Not checked
-- Unity preparation, the VRChat SDK build and any real character model on 0.2.9; the conversion code did not change.
-- The full `INSTALL-TOOLS.bat` run from the 0.2.9 download, Unity tools included.
+- Unity preparation, the VRChat SDK build, and any real character model on 0.2.10.
+- PMX conversion: no suite covers it, and the last manual check is older than Blender 5.2.6.
+- The browser interface was started and its API tested, but not looked at.
 
 ## Next to raise the score
-- A scheduled CI run that downloads every pinned archive and checks its hash, so a moved upstream shows up before a user hits it.
+- `PLAN.md` A1: one full Unity preparation with SDK 3.10.7, recorded in VALIDATION.md.
