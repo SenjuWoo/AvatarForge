@@ -24,7 +24,11 @@ archive = output / f"AvatarForge-{__version__}.zip"
 subprocess.run(["git", "archive", "--format=zip", "--prefix=AvatarForge/", "--output", str(archive), commit], cwd=ROOT, check=True)
 with zipfile.ZipFile(archive) as package:
     assert package.testzip() is None
-    assert "AvatarForge/START-HERE.bat" in package.namelist()
+    names = package.namelist()
+    assert "AvatarForge/START-HERE.bat" in names
+    # .gitattributes keeps the maintainer records out (export-ignore).
+    for record in ("AGENTS.md", "CLAUDE.md", "STATE.md", "PLAN.md", "QUALITY.md", "upstreams.json", ".gitattributes"):
+        assert "AvatarForge/" + record not in names, record + " belongs to the repository, not to the release"
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 receipt = {"version": __version__, "commit": commit, "archive": archive.name, "bytes": archive.stat().st_size, "sha256": digest}
 (output / "package-receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")

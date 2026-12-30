@@ -1,5 +1,14 @@
 # Observed validation
 
+## 0.2.10 (2026-12-30)
+
+- Every pinned archive was downloaded and equals its recorded checksum and size (`tools/check_pins.py --all`, 19 of 19). The same tool run against the 0.2.8 catalog reports the XPS importer.
+- The installer upgraded an existing 0.2.9 set of tools: SourceIO, VRM and XPS were installed from the new pins and the previous folders were kept as backups. The private .NET SDK 8.0.428 lists runtime 8.0.34 and starts VPM CLI 0.1.28. Installer regressions passed on Windows PowerShell 5.1 and PowerShell 7.
+- The Blender preservation, add-on and format suites passed on Blender 5.2.6 with each new add-on alone, and with all of them on 5.2.6 and 5.3.1.
+- A generated MDL (three weighted bones, two morphs, a body group with two parts) was compiled with SourceIO's StudioMDL and converted. SourceIO 5.5.4 and 6.1.0 gave the same bones, weights and morph distances for the version without a body group. With the 6.1.0 default options the second part is missing from the export, and the suite fails.
+- SDK 3.10.7 was compared with 3.10.5 as files only: the types, field names and shader the importer looks up are in both, the shoulder and neck check reads the same, and the declared Unity dependencies are equal.
+- **Not run:** Unity with SDK 3.10.7 (project creation, compile, import, SDK build), a VRChat upload, and any supplied character model. No suite converts a PMX model; the PMX result below is from an earlier manual check.
+
 ## 0.2.9 dependency check (2026-12-23)
 
 - The pinned XPS importer archive was downloaded from its current official address into an empty folder: size, SHA-256 and root folder equal `avatarforge/dependencies.json`, and all 27 files equal the blobs of the pinned commit. The address pinned in 0.2.8 now serves the same archive, which fails the 0.2.8 checksum.

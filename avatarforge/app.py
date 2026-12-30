@@ -16,7 +16,7 @@ import webbrowser
 
 from . import __version__
 from avatarforge.authority import local_request_authorized, read_local_request
-from .core import ROOT, Jobs, PRESETS, doctor, scan, extract_zip, prepare_unity, read_json, write_json, run_owned, approve_physics, unity_environment
+from .core import DEPENDENCIES, ROOT, Jobs, PRESETS, doctor, scan, extract_zip, prepare_unity, read_json, write_json, run_owned, approve_physics, unity_environment
 
 
 class Service:
@@ -277,7 +277,7 @@ def mcp_stdio(output=None):
                         data = compact_job(data)
                     elif name == "avatarforge_doctor":
                         data.pop("dependencies", None)
-                        data["dependency_catalog"] = str(ROOT / "avatarforge" / "dependencies.json")
+                        data["dependency_catalog"] = str(DEPENDENCIES)
                     elif name == "avatarforge_action" and data.get("result") and not (params.get("arguments") or {}).get("details"):
                         report = data["result"].get("report", {})
                         compact = {key: report[key] for key in ("status", "humanoid_valid", "humanoid_human", "humanoid_pose_verified", "humanoid_pose_error", "descriptor_added", "pipeline_manager_added", "bone_integrity_verified", "blendshape_integrity_verified", "blendshape_defaults_verified", "blendshape_default_count", "skin_weight_integrity_verified", "triangles", "bones", "blendshapes", "physbone_components", "texture_storage_estimate_available", "texture_memory_bytes", "referenced_texture_count", "sdk_build_validated", "uploaded") if key in report}
@@ -297,48 +297,153 @@ def mcp_stdio(output=None):
         print(json.dumps(response, ensure_ascii=False), flush=True)
 
 
-def main():
-    parser = argparse.ArgumentParser(description="AvatarForge: local model-to-avatar conversion")
-    parser.add_argument("command", nargs="?", default="ui", choices=["ui", "doctor", "scan", "convert", "mcp", "unity", "connect"])
-    parser.add_argument("source", nargs="?")
-    parser.add_argument("--preset", choices=list(PRESETS), default="preserve")
-    parser.add_argument("--options", help="Path to JSON options (humanoid mapping, selected meshes, height)")
-    parser.add_argument("--output", help="Output root; each conversion gets a new subfolder")
-    parser.add_argument("--blender", help="Explicit Blender executable")
-    parser.add_argument("--port", type=int, default=0)
-    parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--providers", nargs="+", default=["auto"], help="AI clients to register, or auto for detected clients")
-    parser.add_argument("--project", help="Register only for this project when the client supports project scope")
-    args = parser.parse_args()
+class UsageError(Exception):
+    """A wrong command line: usage text for people, one JSON envelope under --json."""
+
+    def __init__(self, message, usage):
+        super().__init__(message)
+        self.usage = usage
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise UsageError(message, self.format_usage())
+
+
+def build_parser():
+    parser = Parser(prog="run.py", description="AvatarForge: local model-to-avatar conversion",
+                    epilog="Agents: start with `run.py capabilities --json` and `run.py doctor --json`.")
+    parser.add_argument("--version", action="version", version="AvatarForge " + __version__)
+    commands = parser.add_subparsers(dest="command", metavar="command", required=True)
+    output_help = "Output root; each conversion gets a new subfolder"
+
+    def add(name, description, as_json=True):
+        command = commands.add_parser(name, help=description, description=description)
+        if as_json:
+            command.add_argument("--json", action="store_true", help="Report errors as one JSON object on stdout too")
+        return command
+
+    ui = add("ui", "Open the local browser interface (runs until stopped)", as_json=False)
+    ui.add_argument("--port", type=int, default=0)
+    ui.add_argument("--no-browser", action="store_true")
+    ui.add_argument("--output", help=output_help)
+    add("doctor", "Tool paths, presets and formats").add_argument("--full", action="store_true", help="Include the dependency catalog")
+    add("scan", "List model candidates in a file, folder or ZIP").add_argument("source")
+    convert = add("convert", "Convert one model into a new job folder")
+    convert.add_argument("source")
+    convert.add_argument("--preset", choices=list(PRESETS), default="preserve")
+    convert.add_argument("--options", help="Path to JSON options (humanoid mapping, selected meshes, height)")
+    convert.add_argument("--output", help=output_help)
+    convert.add_argument("--blender", help="Explicit Blender executable")
+    add("unity", "Prepare a fresh VRChat SDK Unity project from a conversion folder").add_argument("source")
+    connect = add("connect", "Register the MCP server with AI clients")
+    connect.add_argument("--providers", nargs="+", default=["auto"], help="AI clients to register, or auto for detected clients")
+    connect.add_argument("--project", help="Register only for this project when the client supports project scope")
+    add("mcp", "Run the stdio MCP server", as_json=False).add_argument("--output", help=output_help)
+    add("capabilities", "Every command with its arguments and the exit codes")
+    parser.command_names = set(commands.choices)
+    return parser
+
+
+def capabilities(parser):
+    """Generated from the parser, so it cannot drift from what the commands accept."""
+    group = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    listed = []
+    for action in group._choices_actions:
+        command = group.choices[action.dest]
+        command.color = False  # Python 3.14 colors usage text at a terminal.
+        listed.append({"command": action.dest, "help": action.help,
+                       "usage": " ".join(command.format_usage().removeprefix("usage: ").split()),
+                       "json": any("--json" in item.option_strings for item in command._actions)})
+    return {"ok": True, "tool": "avatarforge", "version": __version__, "commands": listed,
+            "exit_codes": {"0": "done", "1": "the command failed or did not complete", "2": "wrong arguments"},
+            "next": "run.py doctor --json"}
+
+
+def error_envelope(error, code, parser, argv):
+    named = next((item for item in argv if item in parser.command_names), None)
+    if code == 2:
+        fix = "Correct the arguments; the next command shows the valid ones."
+        following = f"run.py {named} --help" if named else "run.py capabilities --json"
+    else:
+        fix = "Read the error; doctor shows which tools are installed."
+        following = "run.py doctor --json"
+    return {"ok": False, "error": str(error), "fix": fix, "next": following, "exit": code}
+
+
+def has_terminal():
+    return all(stream is not None and stream.isatty() for stream in (sys.stdin, sys.stdout))
+
+
+def command_first(argv, names):
+    """Accept options written before the command, as earlier versions did."""
+    if not argv or not argv[0].startswith("-") or argv[0] in {"-h", "--help", "--version"}:
+        return argv
+    index = next((i for i, item in enumerate(argv) if item in names), None)
+    if index is not None:
+        return [argv[index], *argv[:index], *argv[index + 1:]]
+    # Options alone always meant the interface, for example `run.py --no-browser`.
+    return argv if argv == ["--json"] else ["ui", *argv]
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = build_parser()
+    as_json = "--json" in argv
     try:
-        if args.command == "ui":
-            serve(args.port, args.output, not args.no_browser)
-        elif args.command == "mcp":
-            mcp_stdio(args.output)
-        elif args.command == "doctor":
-            print(json.dumps(doctor(), indent=2))
-        elif args.command == "connect":
-            from .integrations import register
-            result = register("auto" if args.providers == ["auto"] else args.providers, project=args.project)
-            print(json.dumps(result, indent=2))
-            if result["status"] == "needs_attention":
-                sys.exit(1)
-        elif not args.source:
-            parser.error("This command requires a model/folder path.")
-        elif args.command == "scan":
-            print(json.dumps(scan(args.source), indent=2))
-        elif args.command == "unity":
-            print(json.dumps(prepare_unity(args.source), indent=2))
+        if not argv:
+            # The interface serves until it is stopped, so only a person at a terminal gets it unasked.
+            if not has_terminal():
+                if sys.stdout is not None:
+                    parser.print_help()
+                sys.exit(2)
+            argv = ["ui"]
+        run_command(parser, parser.parse_args(command_first(argv, parser.command_names)))
+    except UsageError as error:
+        if as_json:
+            print(json.dumps(error_envelope(error, 2, parser, argv), indent=2))
         else:
-            jobs = Jobs(args.output)
-            job = jobs.start(args.source, args.preset, read_json(args.options) if args.options else {}, args.blender)
-            print(json.dumps({"id": job["id"], "output": job["output"]}), flush=True)
-            while job["state"] in {"queued", "converting"}:
-                time.sleep(1)
-                job = jobs.get(job["id"])
-            print(json.dumps(job, indent=2))
-            if job["state"] != "complete":
-                sys.exit(1)
+            print(f"{error.usage}{parser.prog}: error: {error}", file=sys.stderr)
+        sys.exit(2)
     except (ValueError, OSError, RuntimeError) as error:
-        print(str(error), file=sys.stderr)
+        if as_json:
+            print(json.dumps(error_envelope(error, 1, parser, argv), indent=2))
+        else:
+            print(str(error), file=sys.stderr)
         sys.exit(1)
+
+
+def run_command(parser, args):
+    if args.command == "ui":
+        serve(args.port, args.output, not args.no_browser)
+    elif args.command == "mcp":
+        mcp_stdio(args.output)
+    elif args.command == "capabilities":
+        print(json.dumps(capabilities(parser), indent=2))
+    elif args.command == "doctor":
+        report = doctor()
+        if not args.full:
+            del report["dependencies"]
+            report["dependency_catalog"] = str(DEPENDENCIES)
+        print(json.dumps(report, indent=2))
+    elif args.command == "connect":
+        from .integrations import register
+        result = register("auto" if args.providers == ["auto"] else args.providers, project=args.project)
+        print(json.dumps(result, indent=2))
+        if result["status"] == "needs_attention":
+            sys.exit(1)
+    elif args.command == "scan":
+        print(json.dumps(scan(args.source), indent=2))
+    elif args.command == "unity":
+        print(json.dumps(prepare_unity(args.source), indent=2))
+    else:
+        jobs = Jobs(args.output)
+        job = jobs.start(args.source, args.preset, read_json(args.options) if args.options else {}, args.blender)
+        # Progress goes to stderr: stdout carries the final record and nothing else.
+        print(json.dumps({"id": job["id"], "output": job["output"]}), file=sys.stderr, flush=True)
+        while job["state"] in {"queued", "converting"}:
+            time.sleep(1)
+            job = jobs.get(job["id"])
+        print(json.dumps(job, indent=2))
+        if job["state"] != "complete":
+            sys.exit(1)

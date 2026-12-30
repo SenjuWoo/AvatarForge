@@ -107,7 +107,7 @@ try {
         }
         function Test-Dotnet6 { param($Mode) Assert-DotnetCertificateGuard; $global:LASTEXITCODE=0; if($Mode -eq '--list-sdks'){'6.0.428 [fixture]'}else{'Microsoft.NETCore.App 6.0.36 [fixture]'} }
         function Test-Dotnet7 { param($Mode) Assert-DotnetCertificateGuard; $global:LASTEXITCODE=0; if($Mode -eq '--list-sdks'){'7.0.410 [fixture]'}else{'Microsoft.NETCore.App 7.0.20 [fixture]'} }
-        function Test-Dotnet8 { param($Mode) Assert-DotnetCertificateGuard; $global:LASTEXITCODE=0; if($Mode -eq '--list-sdks'){'8.0.425 [fixture]'}else{'Microsoft.NETCore.App 8.0.31 [fixture]'} }
+        function Test-Dotnet8 { param($Mode) Assert-DotnetCertificateGuard; $global:LASTEXITCODE=0; if($Mode -eq '--list-sdks'){'8.0.428 [fixture]'}else{'Microsoft.NETCore.App 8.0.34 [fixture]'} }
         function Test-Dotnet10Only { param($Mode) Assert-DotnetCertificateGuard; $global:LASTEXITCODE=0; if($Mode -eq '--list-sdks'){'10.0.301 [fixture]'}else{'Microsoft.NETCore.App 10.0.9 [fixture]'} }
         Assert-True (-not(Test-DotnetForVpm Test-Dotnet6)) '.NET6 was accepted for the net8 VPM tool.'
         Assert-True (-not(Test-DotnetForVpm Test-Dotnet7)) '.NET7 was accepted for the net8 VPM tool.'

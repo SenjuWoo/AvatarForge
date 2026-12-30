@@ -1,6 +1,6 @@
 # VRChat conversion requirements
 
-Source documentation checked 2026-10-04. VRChat currently requires [Unity 2022.3.22f1](https://creators.vrchat.com/sdk/upgrade/current-unity-version/). Create the generated project with the official Avatar SDK through Creator Companion / VPM. Unity 6 support in a third-party MCP bridge does not change VRChat's Unity requirement.
+Source documentation checked 2026-10-04; SDK 3.10.7 release notes checked 2026-12-30: that SDK still uses Unity 2022.3 and says not to move projects to Unity 6. VRChat currently requires [Unity 2022.3.22f1](https://creators.vrchat.com/sdk/upgrade/current-unity-version/). Create the generated project with the official Avatar SDK through Creator Companion / VPM. Unity 6 support in a third-party MCP bridge does not change VRChat's Unity requirement.
 
 ## What preservation means
 

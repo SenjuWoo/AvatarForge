@@ -46,7 +46,6 @@ PRESETS = {
     "balanced": {"label": "PC balanced", "description": "2K texture cap and safe mesh reduction. Keeps shape keys and secondary bones."},
     "mobile": {"label": "Mobile candidate", "description": "1K texture cap and lower geometry targets. Unity/SDK review is still required."},
 }
-UNITY_VERSION = "2022.3.22f1"
 _owned_processes = set()
 _owned_process_lock = threading.Lock()
 
@@ -100,6 +99,11 @@ def read_json(path):
     if not isinstance(value, dict):
         raise ValueError(f"{Path(path).name} must contain a JSON object.")
     return value
+
+
+DEPENDENCIES = ROOT / "avatarforge" / "dependencies.json"
+# The editor belongs to the SDK pin: a move to another Unity changes the catalog, not the code.
+UNITY_VERSION = read_json(DEPENDENCIES)["dependencies"]["vrchat_sdk"]["unity_version"]
 
 
 def write_json(path, value):

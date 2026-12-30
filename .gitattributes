@@ -1,3 +1,13 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.png binary
+*.jpg binary
+
+# Maintainer records stay out of the release ZIP (git archive).
+.gitattributes export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+STATE.md export-ignore
+PLAN.md export-ignore
+QUALITY.md export-ignore
+upstreams.json export-ignore

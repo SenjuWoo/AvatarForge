@@ -243,7 +243,11 @@ def import_source(source, report, options=None):
             kwargs = {"filepath": str(source)}
             if suffix in {".mdl", ".vmdl_c"}:
                 kwargs.update(directory=str(source.parent), files=[{"name": source.name}],
-                              discover_resources=True, import_materials=True, use_bvlg=False)
+                              discover_resources=True, import_materials=True, use_bvlg=False,
+                              # SourceIO 6.1 enables these by default. Its body group drivers hide every
+                              # alternative part, which would then be missing from the export.
+                              bodygroup_vis_switches=False, create_flex_drivers=False,
+                              generate_wrinkle_map_node_group=False)
             if suffix in {".pmx", ".pmd"}:
                 kwargs["save_log"] = False
             if suffix in {".xps", ".mesh", ".ascii"}:

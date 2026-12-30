@@ -1,4 +1,4 @@
-"""Actual VRM1 and SMD/VTA -> worker -> FBX regressions using generated assets.
+"""Actual VRM1, SMD/VTA and compiled MDL -> worker -> FBX regressions using generated assets.
 
 Install the pinned extended importers, then run in a disposable Blender profile:
 blender --background --factory-startup --disable-autoexec --python-exit-code 1
@@ -7,9 +7,11 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
+from unittest.mock import patch
 
 import bpy
 
@@ -144,6 +146,69 @@ def smd_routes(model, folder):
             "fbx_weight_values_verified": True}
 
 
+def mdl_route(folder):
+    """Compile the exported SMD with SourceIO's own StudioMDL, then convert that MDL."""
+    registration = {"issues": []}
+    enable_addons(ADDONS, registration, ".mdl")
+    assert "SourceIO" in registration["enabled_addons"] and not registration["issues"], registration
+    from SourceIO.blender_bindings.source1.model_export.compiler import compile_builtin
+
+    source = folder / "smd-source"
+    mesh = next(source.glob("*.smd")).name
+    # The second outfit part uses another mesh name; SourceIO must hand over both.
+    (source / "alternative.smd").write_bytes((source / mesh).read_bytes())
+    script = source / "fixture.qc"
+    script.write_text(f"""$modelname "avatarforge/fixture.mdl"
+$cdmaterials "models/avatarforge"
+$model "body" "{mesh}" {{
+ flexfile "facial-morphs.vta" {{
+  defaultflex frame 0
+  flex "Smile" frame 1
+  flex "Blink" frame 2
+ }}
+ flexcontroller phoneme "Smile" range 0 1
+ flexcontroller phoneme "Blink" range 0 1
+ %Smile = Smile
+ %Blink = Blink
+}}
+$bodygroup "outfit" {{
+ studio "{mesh}"
+ studio "alternative.smd"
+}}
+$sequence "idle" "{mesh}" fps 1
+""", encoding="utf-8")
+    game = folder / "mdl-game"
+    game.mkdir()
+    with patch.dict(os.environ, {"TEMP": str(folder), "TMP": str(folder)}):  # The compiler leaves a folder there.
+        compile_builtin(script, game)
+    model = game / "models" / "avatarforge" / "fixture.mdl"
+    before = hashlib.sha256(model.read_bytes()).hexdigest()
+    result = run({"source": str(model), "output": str(folder / "mdl-conversion"), "preset": "preserve",
+                  "addon_paths": ADDONS, "options": {"preview": False}})
+    assert result["status"] != "blocked", result
+    assert hashlib.sha256(model.read_bytes()).hexdigest() == before
+    integrity = result["integrity"]
+    assert integrity["fbx_roundtrip_verified"], integrity
+    for field in ("missing_bones", "missing_weighted_bones", "missing_shape_keys"):
+        assert not integrity[field], integrity
+    assert WEIGHTED.issubset(integrity["export_weighted_bones"]), integrity
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    assert result["summary"]["triangles"] == 36 and len(meshes) == 3, result["selection"]
+    assert not any(item["code"] == "shape_defaults_frozen" for item in result["issues"]), result["issues"]
+    # Source units: SourceIO scales by the Hammer unit, 0.01905 m.
+    body = next(obj for obj in meshes if obj.data.shape_keys)
+    keys = body.data.shape_keys
+    actual = {key.name: max((point.co - base.co).length for point, base in zip(key.data, keys.reference_key.data)) / .01905
+              for key in keys.key_blocks if key != keys.reference_key}
+    assert set(actual) == set(SHAPES) and all(abs(actual[name] - SHAPES[name]) < 1e-4 for name in SHAPES), actual
+    for vertex in body.data.vertices:
+        weights = {body.vertex_groups[group.group].name: group.weight for group in vertex.groups if group.weight > 1e-6}
+        for name, expected in {"Hips": .6, "Breast.L": .2, "Butt.L": .2}.items():
+            assert abs(weights[name] - expected) < 5e-4, weights
+    return {"bones": len(integrity["export_bones"]), "weighted_bones": len(integrity["export_weighted_bones"]),
+            "shape_keys": 2, "body_group_parts": 2, "fbx_deformation_verified": True, "fbx_weight_values_verified": True}
+
+
 def vrm_route(model, folder):
     open_model(model, ".vrm", "io_scene_vrm")
     from io_scene_vrm.common.gltf import parse_glb
@@ -197,7 +262,7 @@ def main():
                         "preset": "preserve", "options": {"preview": False}})
         assert set(prepared["integrity"]["export_bones"]) == expected, prepared
         model = folder / "prepared" / "model.blend"
-        evidence = {"smd_vta": smd_routes(model, folder), "vrm": vrm_route(model, folder)}
+        evidence = {"smd_vta": smd_routes(model, folder), "mdl": mdl_route(folder), "vrm": vrm_route(model, folder)}
         print("AVATARFORGE_FORMATS_PASS " + json.dumps(evidence, sort_keys=True))
 
 

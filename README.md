@@ -155,13 +155,16 @@ Provider format references and configuration/backup behavior: [AI integration](d
 
 | Need | Command (from the AvatarForge folder) |
 |---|---|
-| Open the local interface (default) | `run.py ui [--port N] [--no-browser] [--output DIR]` |
-| Tool paths, presets, formats, dependency catalog | `run.py doctor` |
+| Open the local interface | `run.py ui [--port N] [--no-browser] [--output DIR]` |
+| Tool paths, presets and formats; `--full` adds the dependency catalog | `run.py doctor [--full]` |
 | List model candidates in a file, folder or ZIP | `run.py scan <path>` |
 | Convert one model into a new job folder | `run.py convert <model> [--preset preserve\|balanced\|mobile] [--options options.json] [--output DIR] [--blender blender.exe]` |
 | Prepare a fresh VRChat SDK Unity project from a completed conversion | `run.py unity <conversion folder>` |
 | Register the MCP server with AI clients | `run.py connect [--providers auto\|codex claude-code ...] [--project DIR]` |
 | Run the stdio MCP server | `run.py mcp [--output DIR]` |
+| Every command with its arguments, as JSON | `run.py capabilities` |
+| Version | `run.py --version` |
+| Check that every pinned download is unchanged | `tools/check_pins.py [--json] [--all]` |
 
 ```powershell
 .\.runtime\python\python.exe run.py doctor
@@ -170,7 +173,11 @@ Provider format references and configuration/backup behavior: [AI integration](d
 .\.runtime\python\python.exe -m unittest discover -s tests -v
 ```
 
-`convert` prints the job id first, then the final job record; it exits 1 when the job does not complete. The real Blender regression generates its own humanoid/secondary-bone/shape-key/UDIM fixture:
+`convert` prints the final job record on stdout as one JSON document, and the job id and folder on stderr as soon as it starts; it exits 1 when the job does not complete. With `--json`, errors are one JSON object on stdout as well (`error`, `fix`, `next`, `exit`); wrong arguments exit 2.
+
+`run.py` without a command opens the interface only at a terminal. A shortcut, scheduled task or script must call `run.py ui`, as START-HERE.bat does; otherwise it gets the help text and exit code 2.
+
+The real Blender regression generates its own humanoid/secondary-bone/shape-key/UDIM fixture:
 
 ```powershell
 blender.exe --background --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_smoke.py -- validation/blender-smoke
@@ -178,7 +185,7 @@ blender.exe --background --factory-startup --disable-autoexec --python-exit-code
 
 ![Terminal: python -m unittest discover runs 56 tests with OK, tools/check_contract.py prints AVATARFORGE_CONTRACT_PASS 0.2.8, and node --check web/app.js passes](docs/presentation/screenshot-tests.png)
 
-CI ([Verify](.github/workflows/verify.yml)) runs on a fresh Windows runner: the standard-library tests, the distribution contract, a PowerShell installer parse and receipt/recovery regression, then installs the pinned Blender and importers and runs the real Blender preservation, add-on and format suites. [CodeQL](.github/workflows/codeql.yml) analyses the Python with every default query. See [VALIDATION.md](VALIDATION.md) for observed engine versions, tested paths and remaining runtime gaps.
+CI ([Verify](.github/workflows/verify.yml)) runs on a fresh Windows runner: the standard-library tests, the distribution contract, a PowerShell installer parse and receipt/recovery regression, then installs the pinned Blender and importers and runs the real Blender preservation, add-on and format suites. A [weekly run](.github/workflows/pins.yml) checks that every pinned download still serves the pinned file. [CodeQL](.github/workflows/codeql.yml) analyses the Python with every default query. See [VALIDATION.md](VALIDATION.md) for observed engine versions, tested paths and remaining runtime gaps.
 
 ## How it works
 

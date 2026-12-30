@@ -1,0 +1,48 @@
+name: Pinned downloads
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pinned-downloads
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check every pinned download
+        id: pins
+        run: |
+          code=0
+          python3 tools/check_pins.py --json > pins.json || code=$?
+          cat pins.json
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the one issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ steps.pins.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="A pinned download no longer matches"
+          number=$(gh issue list --state open --limit 200 --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ "$CODE" = 0 ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "Every pin holds again: $RUN_URL"; fi
+            exit 0
+          fi
+          {
+            echo "\`tools/check_pins.py\` found a pin in \`avatarforge/dependencies.json\` that a fresh installation cannot use. Run: $RUN_URL"
+            echo
+            echo '```json'
+            jq '[.pins[] | select(.ok | not)]' pins.json || echo "The check itself stopped; see the run."
+            echo '```'
+          } > body.md
+          if [ -n "$number" ]; then gh issue edit "$number" --body-file body.md; else gh issue create --title "$title" --body-file body.md; fi
+          exit 1

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.10
+
+- VRChat Avatars and Base SDK 3.10.7 (was 3.10.5), still on Unity 2022.3.22f1. The declared version ranges of NDMF, Modular Avatar, Avatar Optimizer and Avatar Compressor accept it, and the contract check now compares them with the pins. **Not tested in Unity:** no project was created or imported with 3.10.7. The Unity version now stands next to the SDK in `dependencies.json` instead of in the code.
+- Blender 5.2.6 LTS (was 5.2.2), SourceIO 6.1.0 (was 5.5.4), VRM add-on 4.10.8 (was 4.7.2) and XPS extension 2.3.4 (was 2.3.1). Each add-on passed the Blender suites on its own and together with the others. Running INSTALL-TOOLS.bat again installs them and keeps the previous versions in backup folders.
+- Source `.mdl` conversions keep every body group part. SourceIO 6.1 hides all but the first part of a body group by default, which would have dropped the others from the export; AvatarForge switches that off. The Blender format suite now compiles a small MDL and converts it, with weights, two morphs and a two-part body group.
+- The private .NET 8 SDK is 8.0.428, the last one: .NET 8 support ended on 2026-11-10. Only the VRChat VPM CLI uses it, and that has no build for a newer .NET yet.
+- New `tools/check_pins.py` checks that every pinned download still serves the pinned file. It runs weekly on GitHub and keeps one issue open while a pin is broken. It detects the renamed XPS repository that broke fresh 0.2.8 installations.
+- Command line: `doctor` leaves the dependency catalog out unless `--full` is given; `convert` prints one JSON document on stdout and the job id on stderr; `--version`, `capabilities` and `--json` errors are new.
+- **Changed:** `run.py` without a command opens the interface only at a terminal. Shortcuts and scripts must call `run.py ui`; the included `.bat` files already do. An option that does not belong to the command is now an error instead of being ignored.
+- Files meant for maintainers are no longer in the release ZIP.
+
 ## 0.2.9
 
 - Fix a fresh `INSTALL-TOOLS.bat` run stopping at the XPS importer. The add-on's upstream repository was renamed, which renames the folder inside GitHub's commit ZIP, so the download no longer matched the checksum pinned in 0.2.8. The pin now names the current repository, checksum and folder; the add-on version (2.3.1), the commit and all 27 files are the same. An add-on that is already installed is kept.
